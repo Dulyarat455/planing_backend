@@ -138,3 +138,111 @@ model LocTransactionMachine {
 
 
 
+
+//not migrate
+
+
+
+model DieConfirm {
+  id Int @id() @default(autoincrement())
+  userId Int
+  dieId Int
+  state String
+  timeStmp DateTime @default(now())
+  status String @default("use")
+}
+
+
+model DieStandBy {
+  id Int @id() @default(autoincrement())
+  transactionMachineId Int
+  dieId Int
+  timeStmp DateTime @default(now())
+  status String @default("use")
+}
+
+
+
+model EngRequestTryDie {
+  id Int @id() @default(autoincrement())
+  machineId Int
+  dieId Int
+  groupId Int
+  matL String
+  timeStmp DateTime @default(now())
+  status String @default("use")
+}
+
+
+model LocEngRequestTryDie {
+  id Int @id() @default(autoincrement())
+  machineId Int
+  dieId Int
+  groupId Int
+  matL String
+  timeStmp DateTime @default(now())
+  status String @default("use")
+
+}
+
+model NewDieWaitIpp {
+  id Int @id() @default(autoincrement())
+  dieId Int
+  approve String
+  waitSale String
+  groupId Int
+  timeStmp DateTime @default(now())
+  status String @default("use")
+}
+
+
+model LocNewDieWaitIpp {
+  id Int @id() @default(autoincrement())
+  dieId Int
+  approve String
+  waitSale String
+  groupId Int
+  timeStmp DateTime @default(now())
+  status String @default("use")
+}
+
+
+
+model DetailTryScrap {
+  id Int @id() @default(autoincrement())
+  partNo String
+  trialSpare String
+  shotQty String
+  timeStmp DateTime @default(now())
+  status String @default("use")
+}
+
+
+model LocDetailTryScrap {
+  id Int @id() @default(autoincrement())
+  partNo String
+  trialSpare String
+  shotQty String
+  timeStmp DateTime @default(now())
+  status String @default("use")
+}
+
+
+model DieCompleteShot {
+  id Int @id() @default(autoincrement())
+  dieId Int
+  shotQty String
+  machineId Int
+  timeStmp DateTime @default(now())
+  status String @default("use")
+}
+
+
+model LocDieCompleteShot {
+  id Int @id() @default(autoincrement())
+  dieId Int
+  shotQty String
+  machineId Int
+  timeStmp DateTime @default(now())
+  status String @default("use")
+}

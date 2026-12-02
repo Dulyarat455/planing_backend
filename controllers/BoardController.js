@@ -233,7 +233,7 @@ module.exports = {
         if (
             userId == null ||
             machineId == null
-            
+
           ) {
             return res.status(400).send({ message: "missing_required_fields" });
           }
@@ -245,4 +245,24 @@ module.exports = {
         return res.status(500).send({ error: e.message });
     }
   },
+
+
+  update: async (req, res) =>{
+    try{
+        const {  userId, machineId, speedTarget, speedActual,
+            qcStaus, standByOneDieId, sortOneStatus, standByTwoDieId,
+            sortTwoStatus, bal, state
+        } = req.body;
+
+
+
+
+        
+
+    }catch(e){
+        return res.status(500).send({ error: e.message });
+    }
+  }
+
+
 };

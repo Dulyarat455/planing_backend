@@ -15,10 +15,20 @@ const  groupController = require('./controllers/GroupController')
 const  dieController = require('./controllers/DieController')
 const  machineController = require('./controllers/MachineController')
 const  boardController = require('./controllers/BoardController')
+const  historyController = require('./controllers/HistoryController')
+
 
 
 
 app.use(cors());
+// Parse export requests before the default 100 KB JSON parser.
+app.use('/api/history/exportExcel', bodyParser.json({ limit: '5mb' }));
+
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: false }));
+
+
+
 
 //Board fullscreen images
 app.get('/api/board/fullscreen-images', boardController.listImages);
@@ -33,8 +43,6 @@ app.post(
 );
 app.delete('/api/board/fullscreen-image/:id', boardController.authorizeImageChange, boardController.deleteImage);
 
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: false }));
 
 
 
@@ -64,6 +72,12 @@ app.post('/api/die/update', (req, res) => dieController.update(req,res))
 //machine
 app.post('/api/machine/create', (req, res) => machineController.create(req,res))
 app.get('/api/machine/list', (req, res) => machineController.list(req,res))
+
+
+//history 
+app.get('/api/history/list', (req, res) => historyController.list(req,res))
+app.post('/api/history/exportExcel', (req, res) => historyController.exportExcel(req,res))
+
 
 
 
