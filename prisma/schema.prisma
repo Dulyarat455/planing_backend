@@ -80,6 +80,7 @@ model MapDieMachineGroup {
   machineId Int
   dieId Int
   groupId Int
+  target Int?
   status String @default("use")
   Machine Machine @relation(fields: [machineId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   Die Die @relation(fields: [dieId], references: [id], onDelete: NoAction, onUpdate: NoAction)
