@@ -65,8 +65,10 @@ app.get('/api/group/list', (req, res) => groupController.list(req,res))
 
 //die
 app.post('/api/die/create', (req, res) => dieController.create(req,res))
+app.post('/api/die/mapDieMachineGroup', (req, res) => dieController.mapDieMachineGroup(req,res))
 app.get('/api/die/list', (req, res) => dieController.list(req,res))
 app.post('/api/die/update', (req, res) => dieController.update(req,res))
+app.post('/api/die/updateMapDieMachineGroup', (req, res) => dieController.updateMapDieMachineGroup(req,res))
 app.get('/api/die/listDieConfirm', (req, res) => dieController.listDieConfirm(req,res))
 app.post('/api/die/updateDieConfirm', (req, res) => dieController.updateDieConfirm(req,res))
 

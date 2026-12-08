@@ -1,24 +1,5 @@
 const { PrismaClient } = require("@prisma/client");
-const { create } = require("domain");
 const prisma = new PrismaClient();
-
-function parseId(value) {
-  const id =
-    typeof value === "string" && /^\d+$/.test(value.trim())
-      ? Number(value)
-      : value;
-  return Number.isInteger(id) && id > 0 && id <= 2147483647 ? id : null;
-}
-
-function parseTarget(value) {
-  const target =
-    typeof value === "string" && /^\d+$/.test(value.trim())
-      ? Number(value)
-      : value;
-  return Number.isInteger(target) && target >= 0 && target <= 2147483647
-    ? target
-    : null;
-}
 
 module.exports = {
 
@@ -95,7 +76,6 @@ module.exports = {
           dieId: parseInt(dieId),
           groupId: parseInt(groupId),
           target: parseInt(target),
-          state: "false"
         },
       });
 
@@ -135,110 +115,106 @@ module.exports = {
 
   update: async (req, res) => {
     try {
-      const { dieId, mappingId, name, groupId, machineId, target } = req.body ?? {};
-      const dieName = typeof name === "string" ? name.trim() : "";
-      if (
-        !dieName ||
-        dieId == null ||
-        groupId == null ||
-        machineId == null ||
-        target == null
-      ) {
+      const { dieId, name } = req.body ?? {};
+
+      if (dieId == null || !name) {
         return res.status(400).send({ message: "missing_required_fields" });
       }
 
-      const parsedDieId = parseId(dieId);
-      const parsedGroupId = parseId(groupId);
-      const parsedMachineId = parseId(machineId);
-      const parsedMappingId = mappingId == null ? null : parseId(mappingId);
-      const parsedTarget = parseTarget(target);
-      if (
-        parsedDieId === null ||
-        parsedGroupId === null ||
-        parsedMachineId === null ||
-        parsedTarget === null ||
-        (mappingId != null && parsedMappingId === null) ||
-        dieName.length > 1000
-      ) {
+      const id = parseInt(dieId, 10);
+      const dieName = typeof name === "string" ? name.trim() : "";
+      if (!Number.isInteger(id) || id <= 0 || !dieName) {
         return res.status(400).send({ message: "invalid_die_update_fields" });
       }
 
-      const result = await prisma.$transaction(
-        async (tx) => {
-          const currentDie = await tx.die.findFirst({
-            where: { id: parsedDieId, status: "use" },
-            select: { id: true, MapDieMachineGroup: { select: { id: true } } },
-          });
-          if (!currentDie) return { status: 404, message: "die_not_found" };
-
-          const mappings = currentDie.MapDieMachineGroup;
-          if (parsedMappingId === null && mappings.length > 1) {
-            return { status: 409, message: "die_mapping_id_required" };
-          }
-          const mapping =
-            parsedMappingId === null
-              ? mappings[0]
-              : mappings.find((row) => row.id === parsedMappingId);
-          if (parsedMappingId !== null && !mapping) {
-            return { status: 404, message: "die_mapping_not_found" };
-          }
-
-          const duplicate = await tx.die.findFirst({
-            where: { id: { not: parsedDieId }, name: dieName, status: "use" },
-            select: { id: true },
-          });
-          if (duplicate) return { status: 400, message: "Die_name_already" };
-
-          const group = await tx.group.findFirst({
-            where: { id: parsedGroupId, status: "use" },
-            select: { id: true },
-          });
-          if (!group) return { status: 404, message: "group_not_found" };
-
-          const machine = await tx.machine.findFirst({
-            where: { id: parsedMachineId, status: "use" },
-            select: { id: true },
-          });
-          if (!machine) return { status: 404, message: "machine_not_found" };
-
-          const die = await tx.die.update({
-            where: { id: parsedDieId },
-            data: { name: dieName },
-            select: { id: true, name: true, status: true },
-          });
-          const mapDieMachineGroup = mapping
-            ? await tx.mapDieMachineGroup.update({
-                where: { id: mapping.id },
-                data: {
-                  groupId: parsedGroupId,
-                  machineId: parsedMachineId,
-                  target: parsedTarget,
-                },
-              })
-            : await tx.mapDieMachineGroup.create({
-                data: {
-                  dieId: parsedDieId,
-                  groupId: parsedGroupId,
-                  machineId: parsedMachineId,
-                  target: parsedTarget,
-                },
-              });
-
-          return {
-            status: 200,
-            message: "update_die_success",
-            data: { die, mapDieMachineGroup },
-          };
-        },
-        { isolationLevel: "Serializable" }
-      );
-
-      const { status, ...response } = result;
-      return res.status(status).send(response);
-    } catch (e) {
-      if (e.code === "P2034") {
-        return res.status(409).send({ message: "die_update_conflict" });
+      const currentDie = await prisma.die.findFirst({
+        where: { id, status: "use" },
+      });
+      if (!currentDie) {
+        return res.status(404).send({ message: "die_not_found" });
       }
+
+      const duplicate = await prisma.die.findFirst({
+        where: { id: { not: id }, name: dieName, status: "use" },
+      });
+      if (duplicate) {
+        return res.status(400).send({ message: "Die_name_already" });
+      }
+
+      const die = await prisma.die.update({
+        where: { id },
+        data: { name: dieName },
+      });
+
+      return res.send({ message: "update_die_success", data: die });
+    } catch (e) {
+      return res.status(500).send({ error: e.message });
+    }
+  },
+
+  updateMapDieMachineGroup: async (req, res) => {
+    try {
+      const { mappingId, groupId, machineId, target } = req.body ?? {};
+
+      if (mappingId == null || groupId == null || machineId == null || target == null) {
+        return res.status(400).send({ message: "missing_required_fields" });
+      }
+
+      const id = parseInt(mappingId, 10);
+      const group = parseInt(groupId, 10);
+      const machine = parseInt(machineId, 10);
+      const shotTarget = parseInt(target, 10);
+      if (!Number.isInteger(id) || id <= 0 ||
+          !Number.isInteger(group) || group <= 0 ||
+          !Number.isInteger(machine) || machine <= 0 ||
+          !Number.isInteger(shotTarget) || shotTarget < 0) {
+        return res.status(400).send({ message: "invalid_die_update_fields" });
+      }
+
+      const mapping = await prisma.mapDieMachineGroup.findFirst({
+        where: { id, status: "use" },
+      });
+      if (!mapping) {
+        return res.status(404).send({ message: "die_mapping_not_found" });
+      }
+
+      const checkGroup = await prisma.group.findFirst({
+        where: { id: group, status: "use" },
+      });
+      if (!checkGroup) {
+        return res.status(404).send({ message: "group_not_found" });
+      }
+
+      const checkMachine = await prisma.machine.findFirst({
+        where: { id: machine, status: "use" },
+      });
+      if (!checkMachine) {
+        return res.status(404).send({ message: "machine_not_found" });
+      }
+
+      const duplicate = await prisma.mapDieMachineGroup.findFirst({
+        where: {
+          id: { not: id },
+          dieId: mapping.dieId,
+          groupId: group,
+          machineId: machine,
+          status: "use",
+        },
+      });
+      if (duplicate) {
+        return res.status(400).send({ message: "map_dieMachineGroup_already" });
+      }
+
+      const updatedMapping = await prisma.mapDieMachineGroup.update({
+        where: { id },
+        data: { groupId: group, machineId: machine, target: shotTarget },
+      });
+
+      return res.send({
+        message: "update_mapDieMachineGroup_success",
+        data: updatedMapping,
+      });
+    } catch (e) {
       return res.status(500).send({ error: e.message });
     }
   },
