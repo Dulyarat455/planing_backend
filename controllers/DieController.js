@@ -9,6 +9,16 @@ function parseId(value) {
   return Number.isInteger(id) && id > 0 && id <= 2147483647 ? id : null;
 }
 
+function parseTarget(value) {
+  const target =
+    typeof value === "string" && /^\d+$/.test(value.trim())
+      ? Number(value)
+      : value;
+  return Number.isInteger(target) && target >= 0 && target <= 2147483647
+    ? target
+    : null;
+}
+
 module.exports = {
   create: async (req, res) => {
     try {
@@ -76,6 +86,7 @@ module.exports = {
             orderBy: { id: "asc" },
             select: {
               id: true,
+              target: true,
               Group: { select: { id: true, name: true } },
               Machine: { select: { id: true, name: true } },
             },
@@ -90,27 +101,30 @@ module.exports = {
 
   update: async (req, res) => {
     try {
-      const body = req.body ?? {};
-      const name = typeof body.name === "string" ? body.name.trim() : "";
+      const { dieId, mappingId, name, groupId, machineId, target } = req.body ?? {};
+      const dieName = typeof name === "string" ? name.trim() : "";
       if (
-        !name ||
-        body.dieId == null ||
-        body.groupId == null ||
-        body.machineId == null
+        !dieName ||
+        dieId == null ||
+        groupId == null ||
+        machineId == null ||
+        target == null
       ) {
         return res.status(400).send({ message: "missing_required_fields" });
       }
 
-      const dieId = parseId(body.dieId);
-      const groupId = parseId(body.groupId);
-      const machineId = parseId(body.machineId);
-      const mappingId = body.mappingId == null ? null : parseId(body.mappingId);
+      const parsedDieId = parseId(dieId);
+      const parsedGroupId = parseId(groupId);
+      const parsedMachineId = parseId(machineId);
+      const parsedMappingId = mappingId == null ? null : parseId(mappingId);
+      const parsedTarget = parseTarget(target);
       if (
-        dieId === null ||
-        groupId === null ||
-        machineId === null ||
-        (body.mappingId != null && mappingId === null) ||
-        name.length > 1000
+        parsedDieId === null ||
+        parsedGroupId === null ||
+        parsedMachineId === null ||
+        parsedTarget === null ||
+        (mappingId != null && parsedMappingId === null) ||
+        dieName.length > 1000
       ) {
         return res.status(400).send({ message: "invalid_die_update_fields" });
       }
@@ -118,53 +132,62 @@ module.exports = {
       const result = await prisma.$transaction(
         async (tx) => {
           const currentDie = await tx.die.findFirst({
-            where: { id: dieId, status: "use" },
+            where: { id: parsedDieId, status: "use" },
             select: { id: true, MapDieMachineGroup: { select: { id: true } } },
           });
           if (!currentDie) return { status: 404, message: "die_not_found" };
 
           const mappings = currentDie.MapDieMachineGroup;
-          if (mappingId === null && mappings.length > 1) {
+          if (parsedMappingId === null && mappings.length > 1) {
             return { status: 409, message: "die_mapping_id_required" };
           }
           const mapping =
-            mappingId === null
+            parsedMappingId === null
               ? mappings[0]
-              : mappings.find((row) => row.id === mappingId);
-          if (mappingId !== null && !mapping) {
+              : mappings.find((row) => row.id === parsedMappingId);
+          if (parsedMappingId !== null && !mapping) {
             return { status: 404, message: "die_mapping_not_found" };
           }
 
           const duplicate = await tx.die.findFirst({
-            where: { id: { not: dieId }, name, status: "use" },
+            where: { id: { not: parsedDieId }, name: dieName, status: "use" },
             select: { id: true },
           });
           if (duplicate) return { status: 400, message: "Die_name_already" };
 
           const group = await tx.group.findFirst({
-            where: { id: groupId, status: "use" },
+            where: { id: parsedGroupId, status: "use" },
             select: { id: true },
           });
           if (!group) return { status: 404, message: "group_not_found" };
 
           const machine = await tx.machine.findFirst({
-            where: { id: machineId, status: "use" },
+            where: { id: parsedMachineId, status: "use" },
             select: { id: true },
           });
           if (!machine) return { status: 404, message: "machine_not_found" };
 
           const die = await tx.die.update({
-            where: { id: dieId },
-            data: { name },
+            where: { id: parsedDieId },
+            data: { name: dieName },
             select: { id: true, name: true, status: true },
           });
           const mapDieMachineGroup = mapping
             ? await tx.mapDieMachineGroup.update({
                 where: { id: mapping.id },
-                data: { groupId, machineId },
+                data: {
+                  groupId: parsedGroupId,
+                  machineId: parsedMachineId,
+                  target: parsedTarget,
+                },
               })
             : await tx.mapDieMachineGroup.create({
-                data: { dieId, groupId, machineId },
+                data: {
+                  dieId: parsedDieId,
+                  groupId: parsedGroupId,
+                  machineId: parsedMachineId,
+                  target: parsedTarget,
+                },
               });
 
           return {
