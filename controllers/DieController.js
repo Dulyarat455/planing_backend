@@ -1,4 +1,5 @@
 const { PrismaClient } = require("@prisma/client");
+const { create } = require("domain");
 const prisma = new PrismaClient();
 
 function parseId(value) {
@@ -20,55 +21,88 @@ function parseTarget(value) {
 }
 
 module.exports = {
-  create: async (req, res) => {
-    try {
-      const { name, groupId, machineId, target } = req.body;
 
-      if (!name || groupId == null || machineId == null || target == null ) {
-        return res.status(400).send({ message: "missing_required_fields" });
-      }
+  create: async (req, res) =>{
+    try{
 
-      const checkDie = await prisma.die.findFirst({
-        where: {
-          name: name,
-          status: "use",
-        },
-      });
+        const { name } = req.body;
 
-      if (checkDie) {
-        return res.status(400).send({ message: "Die_name_already" });
-      }
+        if (!name) {
+          return res.status(400).send({ message: "missing_required_fields" });
+        }
 
-      const result = await prisma.$transaction(async (tx) => {
-        const die = await tx.die.create({
+        const checkDie = await prisma.die.findFirst({
+          where: {
+            name: name,
+            status: "use",
+          },
+        });
+  
+        if (checkDie) {
+          return res.status(400).send({ message: "Die_name_already" });
+        }
+
+        const die = await prisma.die.create({
           data: {
             name: name,
+            state: "false"
           },
           select: {
             id: true,
             name: true,
+            state: true,
             status: true,
           },
         });
 
-        const mapDieMachineGroup = await tx.mapDieMachineGroup.create({
-          data: {
-            machineId: parseInt(machineId),
-            dieId: die.id,
-            groupId: parseInt(groupId),
-            target: parseInt(target)
-          },
-        });
+        return res.send({
+          message: 'add_die_success',
+          data: die,
+      });
+  
+    }catch(e){
+      return res.status(500).send({ error: e.message });
+    }
+  },
 
-        return {
-          die,
-          mapDieMachineGroup,
-        };
+
+
+  mapDieMachineGroup: async (req, res) => {
+    try {
+      const { dieId, groupId, machineId, target } = req.body;
+
+      if (dieId == null || groupId == null || machineId == null || target == null ) {
+        return res.status(400).send({ message: "missing_required_fields" });
+      }
+
+      const checkMap = await prisma.mapDieMachineGroup.findFirst({
+        where: {
+          machineId: parseInt(machineId) ,
+          dieId: parseInt(dieId),
+          groupId: parseInt(groupId),
+          status: "use",
+        },
       });
 
+      if (checkMap) {
+        return res.status(400).send({ message: "map_dieMachineGroup_already" });
+      }
+
+      
+      const createMap = await prisma.mapDieMachineGroup.create({
+        data: {
+          machineId: parseInt(machineId) ,
+          dieId: parseInt(dieId),
+          groupId: parseInt(groupId),
+          target: parseInt(target),
+          state: "false"
+        },
+      });
+
+
       return res.send({
-        message: "create_die_success",
-        data: result,
+        message: "create_mapDieMachineGroup_success",
+        data: createMap,
       });
     } catch (e) {
       return res.status(500).send({ error: e.message });
@@ -208,4 +242,41 @@ module.exports = {
       return res.status(500).send({ error: e.message });
     }
   },
+
+
+//  part Confirm Die
+
+listDieConfirm: async (req, res) => {
+  try{
+    
+
+
+  }catch(e){
+    return res.status(500).send({ error: e.message });
+  }
+
+},
+
+
+
+updateDieConfirm: async (req,res) => {
+  try{
+
+  }catch(e){
+    return res.status(500).send({ error: e.message });
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 };

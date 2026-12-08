@@ -69,6 +69,7 @@ model Machine {
 model Die{
   id Int @id() @default(autoincrement())
   name String
+  state String?
   status String @default("use")
   MapDieMachineGroup MapDieMachineGroup[]
   TransactionMachine TransactionMachine[]
@@ -91,15 +92,19 @@ model MapDieMachineGroup {
 
 model TransactionMachine {
   id Int @id() @default(autoincrement())
+  boardNo String
   machineId Int
   dieId Int
   groupId Int
   speedTarget Float
   speedActual Float
   qcStatus String
-  standByOneDieId Int
+  standByOneDieId Int?
   sortOneStatus String
-  standByTwoDieId Int
+  standByTwoDieId Int?
+  standByThreeDieId Int?
+  standByFourDieId Int?
+  standByFiveDieId Int?
   sortTwoStatus String
   bal Float
   state String
@@ -114,6 +119,7 @@ model TransactionMachine {
 
 model LocTransactionMachine {
   id Int @id() @default(autoincrement())
+  boardNo String
   transactionMachineId Int
   machineId Int
   dieId Int
@@ -124,6 +130,9 @@ model LocTransactionMachine {
   standByOneDieId Int
   sortOneStatus String
   standByTwoDieId Int
+  standByThreeDieId Int?
+  standByFourDieId Int?
+  standByFiveDieId Int?
   sortTwoStatus String
   bal Float
   state String
@@ -142,13 +151,11 @@ model LocTransactionMachine {
 
 //not migrate
 
-
-
 model DieConfirm {
   id Int @id() @default(autoincrement())
   userId Int
   dieId Int
-  state String
+  stateLoc String
   timeStmp DateTime @default(now())
   status String @default("use")
 }
@@ -170,6 +177,7 @@ model EngRequestTryDie {
   dieId Int
   groupId Int
   matL String
+  userId Int
   timeStmp DateTime @default(now())
   status String @default("use")
 }
@@ -181,6 +189,7 @@ model LocEngRequestTryDie {
   dieId Int
   groupId Int
   matL String
+  userId Int
   timeStmp DateTime @default(now())
   status String @default("use")
 
@@ -192,6 +201,7 @@ model NewDieWaitIpp {
   approve String
   waitSale String
   groupId Int
+  userId Int
   timeStmp DateTime @default(now())
   status String @default("use")
 }
@@ -203,6 +213,7 @@ model LocNewDieWaitIpp {
   approve String
   waitSale String
   groupId Int
+  userId Int
   timeStmp DateTime @default(now())
   status String @default("use")
 }
@@ -214,6 +225,7 @@ model DetailTryScrap {
   partNo String
   trialSpare String
   shotQty String
+  userId Int
   timeStmp DateTime @default(now())
   status String @default("use")
 }
@@ -224,6 +236,7 @@ model LocDetailTryScrap {
   partNo String
   trialSpare String
   shotQty String
+  userId Int
   timeStmp DateTime @default(now())
   status String @default("use")
 }
@@ -234,6 +247,7 @@ model DieCompleteShot {
   dieId Int
   shotQty String
   machineId Int
+  userId Int
   timeStmp DateTime @default(now())
   status String @default("use")
 }
@@ -244,6 +258,7 @@ model LocDieCompleteShot {
   dieId Int
   shotQty String
   machineId Int
+  userId Int
   timeStmp DateTime @default(now())
   status String @default("use")
 }
