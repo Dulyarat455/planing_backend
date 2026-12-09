@@ -73,8 +73,6 @@ model Die{
   status String @default("use")
   timeStmp DateTime? @default(now())
   MapDieMachineGroup MapDieMachineGroup[]
-  TransactionMachine TransactionMachine[]
-  LocTransactionMachine LocTransactionMachine[]
 }
 
 model MapDieMachineGroup {
@@ -96,24 +94,23 @@ model TransactionMachine {
   id Int @id() @default(autoincrement())
   boardNo String
   machineId Int
-  dieId Int
+  dieId Int?
   groupId Int
-  speedTarget Float
-  speedActual Float
-  qcStatus String
+  speedTarget Float?
+  speedActual Float?
+  qcStatus String?
   standByOneDieId Int?
-  sortOneStatus String
+  sortOneStatus String?
   standByTwoDieId Int?
   standByThreeDieId Int?
   standByFourDieId Int?
   standByFiveDieId Int?
-  sortTwoStatus String
-  bal Float
-  state String
+  sortTwoStatus String?
+  bal Float?
+  state String?
   timeStmp DateTime @default(now())
   status String @default("use")
   Machine Machine @relation(fields: [machineId], references: [id], onDelete: NoAction, onUpdate: NoAction )
-  Die Die @relation(fields: [dieId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   Group Group @relation(fields: [groupId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   LocTransactionMachine LocTransactionMachine[]
 }
@@ -124,25 +121,24 @@ model LocTransactionMachine {
   boardNo String
   transactionMachineId Int
   machineId Int
-  dieId Int
+  dieId Int?
   groupId Int
-  speedTarget Float
-  speedActual Float
-  qcStatus String
-  standByOneDieId Int
-  sortOneStatus String
-  standByTwoDieId Int
+  speedTarget Float?
+  speedActual Float?
+  qcStatus String?
+  standByOneDieId Int?
+  sortOneStatus String?
+  standByTwoDieId Int?
   standByThreeDieId Int?
   standByFourDieId Int?
   standByFiveDieId Int?
-  sortTwoStatus String
-  bal Float
-  state String
+  sortTwoStatus String?
+  bal Float?
+  state String?
   userId Int
   timeStmp DateTime @default(now())
   User User @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction )
   Machine Machine @relation(fields: [machineId], references: [id], onDelete: NoAction, onUpdate: NoAction )
-  Die Die @relation(fields: [dieId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   Group Group @relation(fields: [groupId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   TransactionMachine TransactionMachine @relation(fields: [transactionMachineId],references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
