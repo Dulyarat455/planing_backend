@@ -66,9 +66,17 @@ app.get('/api/group/list', (req, res) => groupController.list(req,res))
 //die
 app.post('/api/die/create', (req, res) => dieController.create(req,res))
 app.post('/api/die/mapDieMachineGroup', (req, res) => dieController.mapDieMachineGroup(req,res))
-app.get('/api/die/list', (req, res) => dieController.list(req,res))
+app.get('/api/die/list', (req, res) => dieController.listDie(req,res))
+app.get('/api/die/listMapDieMachineGroup', (req, res) => dieController.listMapDieMachineGroup(req,res))
 app.post('/api/die/update', (req, res) => dieController.update(req,res))
 app.post('/api/die/updateMapDieMachineGroup', (req, res) => dieController.updateMapDieMachineGroup(req,res))
+app.post('/api/die/importMaster',
+    dieController.authorizeMasterChange,
+    express.raw({ type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', limit: '5mb', inflate: false }),
+    dieController.importMaster,
+    dieController.handleMasterImportError)
+app.get('/api/die/clearMasterPreview', dieController.authorizeMasterChange, dieController.previewClearMaster)
+app.delete('/api/die/clearMaster', dieController.authorizeMasterChange, dieController.clearMaster)
 app.get('/api/die/listDieConfirm', (req, res) => dieController.listDieConfirm(req,res))
 app.post('/api/die/updateDieConfirm', (req, res) => dieController.updateDieConfirm(req,res))
 

@@ -71,6 +71,7 @@ model Die{
   name String
   state String?
   status String @default("use")
+  timeStmp DateTime? @default(now())
   MapDieMachineGroup MapDieMachineGroup[]
   TransactionMachine TransactionMachine[]
   LocTransactionMachine LocTransactionMachine[]
@@ -82,6 +83,7 @@ model MapDieMachineGroup {
   dieId Int
   groupId Int
   target Int?
+  timeStmp DateTime? @default(now())
   status String @default("use")
   Machine Machine @relation(fields: [machineId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   Die Die @relation(fields: [dieId], references: [id], onDelete: NoAction, onUpdate: NoAction)
