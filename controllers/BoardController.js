@@ -263,6 +263,8 @@ module.exports = {
         userId: rawUserId,
         machineId: rawMachineId,
         groupId: rawGroupId,
+        urgent: rawUrgent,
+        dieComp: rawDieComp,
       } = req.body ?? {};
       if (rawUserId == null || rawMachineId == null || rawGroupId == null)
         return res.status(400).send({ message: "missing_required_fields" });
@@ -278,6 +280,22 @@ module.exports = {
         return res.status(400).send({ message: "invalid_board_create_fields" });
       if (userId !== req.authUserId)
         return res.status(403).send({ message: "user_id_mismatch" });
+
+      let urgent = null;
+      if (rawUrgent != null && rawUrgent !== "") {
+        if (!/^\d+$/.test(String(rawUrgent).trim()))
+          return res.status(400).send({ message: "invalid_board_create_fields" });
+        const rank = parseInt(rawUrgent);
+        if (!Number.isInteger(rank) || rank <= 0 || rank > 2147483647)
+          return res.status(400).send({ message: "invalid_board_create_fields" });
+        urgent = String(rank);
+      }
+      let dieComp = null;
+      if (rawDieComp != null && rawDieComp !== "") {
+        if (typeof rawDieComp !== "string" || !["Over", "Alarm"].includes(rawDieComp.trim()))
+          return res.status(400).send({ message: "invalid_board_create_fields" });
+        dieComp = rawDieComp.trim();
+      }
 
       const user = await prisma.user.findFirst({
         where: { id: userId, status: "use" },
@@ -313,12 +331,14 @@ module.exports = {
           const boardNo = `${prefix}${String(lastNumber + 1).padStart(3, "0")}`;
 
           const transaction = await tx.transactionMachine.create({
-            data: { boardNo, machineId, groupId },
+            data: { boardNo, machineId, groupId, urgent, dieComp },
             select: {
               id: true,
               boardNo: true,
               machineId: true,
               groupId: true,
+              urgent: true,
+              dieComp: true,
               timeStmp: true,
             },
           });
@@ -328,6 +348,8 @@ module.exports = {
               transactionMachineId: transaction.id,
               machineId,
               groupId,
+              urgent,
+              dieComp,
               userId,
             },
             select: {
@@ -336,6 +358,8 @@ module.exports = {
               transactionMachineId: true,
               machineId: true,
               groupId: true,
+              urgent: true,
+              dieComp: true,
               userId: true,
               timeStmp: true,
             },
@@ -394,7 +418,7 @@ module.exports = {
         "sortTwoStatus",
         "state",
       ];
-      const editableFields = [...idFields, ...floatFields, ...textFields];
+      const editableFields = [...idFields, ...floatFields, ...textFields, "urgent", "dieComp"];
       const requestedFields = Object.keys(body).filter(
         (field) => field !== "transactionMachineId" && field !== "userId"
       );
@@ -439,6 +463,23 @@ module.exports = {
                 .status(400)
                 .send({ message: "invalid_board_update_fields" });
             values[field] = number;
+          }
+        } else if (field === "urgent") {
+          if (value == null || value === "") values.urgent = null;
+          else {
+            if (!/^\d+$/.test(String(value).trim()))
+              return res.status(400).send({ message: "invalid_board_update_fields" });
+            const rank = parseInt(value);
+            if (!Number.isInteger(rank) || rank <= 0 || rank > 2147483647)
+              return res.status(400).send({ message: "invalid_board_update_fields" });
+            values.urgent = String(rank);
+          }
+        } else if (field === "dieComp") {
+          if (value == null || value === "") values.dieComp = null;
+          else {
+            if (typeof value !== "string" || !["Over", "Alarm"].includes(value.trim()))
+              return res.status(400).send({ message: "invalid_board_update_fields" });
+            values.dieComp = value.trim();
           }
         } else {
           if (value !== null && typeof value !== "string")
@@ -527,6 +568,8 @@ module.exports = {
               sortTwoStatus: updated.sortTwoStatus,
               bal: updated.bal,
               state: updated.state,
+              urgent: updated.urgent,
+              dieComp: updated.dieComp,
               userId,
             },
           });
@@ -593,6 +636,9 @@ module.exports = {
 
       const results = rows.map(({ Machine, Group, ...row }) => ({
         ...row,
+        urgent: row.urgent != null && Number.isInteger(Number(row.urgent)) && Number(row.urgent) > 0
+          ? Number(row.urgent) : null,
+        dieComp: row.dieComp === "Over" || row.dieComp === "Alarm" ? row.dieComp : "",
         machineName: Machine.name,
         groupName: Group.name,
         dieName: dieNames.get(row.dieId) ?? null,

@@ -108,6 +108,8 @@ model TransactionMachine {
   sortTwoStatus String?
   bal Float?
   state String?
+  urgent String?
+  dieComp String?
   closedState String?
   timeStmp DateTime @default(now())
   status String @default("use")
@@ -136,6 +138,8 @@ model LocTransactionMachine {
   sortTwoStatus String?
   bal Float?
   state String?
+  urgent String?
+  dieComp String?
   userId Int
   timeStmp DateTime @default(now())
   User User @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction )
