@@ -108,6 +108,7 @@ model TransactionMachine {
   sortTwoStatus String?
   bal Float?
   state String?
+  closedState String?
   timeStmp DateTime @default(now())
   status String @default("use")
   Machine Machine @relation(fields: [machineId], references: [id], onDelete: NoAction, onUpdate: NoAction )
@@ -121,7 +122,7 @@ model LocTransactionMachine {
   boardNo String
   transactionMachineId Int
   machineId Int
-  dieId Int?
+  dieId Int? 
   groupId Int
   speedTarget Float?
   speedActual Float?
