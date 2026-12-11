@@ -679,4 +679,17 @@ module.exports = {
       return res.status(500).send({ error: e.message });
     }
   },
+
+  delete: async (req, res) => {
+    try{
+
+      const {transactionMachineId,} = req.body;
+
+
+    }catch(e){
+      return res.status(500).send({ error: e.message });
+    }
+  }
+
+
 };

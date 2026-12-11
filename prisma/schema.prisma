@@ -25,6 +25,7 @@ model User {
   status String @default("use")
   MapUserSectionGroup MapUserSectionGroup[]
   LocTransactionMachine LocTransactionMachine[]
+  DeleteTransactionMachine DeleteTransactionMachine[]
 }
 
 model Group {
@@ -116,6 +117,7 @@ model TransactionMachine {
   Machine Machine @relation(fields: [machineId], references: [id], onDelete: NoAction, onUpdate: NoAction )
   Group Group @relation(fields: [groupId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   LocTransactionMachine LocTransactionMachine[]
+  DeleteTransactionMachine DeleteTransactionMachine[]
 }
 
 
@@ -149,7 +151,15 @@ model LocTransactionMachine {
 }
 
 
-
+model DeleteTransactionMachine{
+  id Int @id() @default(autoincrement())
+  transactionMachineId Int 
+  userId Int
+  timeStmp DateTime @default(now())
+  status String @default("use")
+  User User @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction )
+  TransactionMachine TransactionMachine @relation(fields: [transactionMachineId],references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
 
 
 //not migrate
