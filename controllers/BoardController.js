@@ -504,6 +504,27 @@ module.exports = {
           });
           if (!user) return { error: "user_not_found", status: 404 };
 
+          if (values.dieId != null) {
+            const existingBoard = await tx.transactionMachine.findFirst({
+              where: {
+                id: { not: transactionMachineId },
+                dieId: values.dieId,
+                OR: [
+                  { closedState: null },
+                  { closedState: { not: "closed" } },
+                ],
+              },
+              orderBy: { id: "asc" },
+              select: { id: true },
+            });
+            if (existingBoard)
+              return {
+                error: "die_already_in_use",
+                status: 409,
+                conflictingTransactionMachineId: existingBoard.id,
+              };
+          }
+
           const changedFields = requestedFields.filter(
             (field) => current[field] !== values[field]
           );
@@ -583,7 +604,12 @@ module.exports = {
       );
 
       if (result.error)
-        return res.status(result.status).send({ message: result.error });
+        return res.status(result.status).send({
+          message: result.error,
+          ...(result.conflictingTransactionMachineId != null && {
+            conflictingTransactionMachineId: result.conflictingTransactionMachineId,
+          }),
+        });
       if (result.unchanged)
         return res.send({
           message: "board_unchanged",
