@@ -33,6 +33,7 @@ app.use(bodyParser.urlencoded({ extended: false }));
 //Board planning rows
 app.post('/api/board/create', boardController.authorizeBoardChange, boardController.create);
 app.post('/api/board/update', boardController.authorizeBoardChange, boardController.update);
+app.post('/api/board/delete', boardController.authorizeBoardChange, boardController.delete);
 app.post('/api/board/list', boardController.list);
 
 //Board fullscreen images

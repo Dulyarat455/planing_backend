@@ -681,15 +681,58 @@ module.exports = {
   },
 
   delete: async (req, res) => {
-    try{
+    try {
+      const { transactionMachineId: rawTransactionMachineId, userId: rawUserId } =
+        req.body ?? {};
+      if (rawTransactionMachineId == null || rawUserId == null)
+        return res.status(400).send({ message: "missing_required_fields" });
 
-      const {transactionMachineId,} = req.body;
+      const transactionMachineId = Number(rawTransactionMachineId);
+      const userId = Number(rawUserId);
+      if (
+        ![transactionMachineId, userId].every(
+          (id) => Number.isInteger(id) && id > 0 && id <= 2147483647
+        )
+      )
+        return res.status(400).send({ message: "invalid_board_delete_fields" });
+      if (userId !== req.authUserId)
+        return res.status(403).send({ message: "user_id_mismatch" });
 
+      const result = await prisma.$transaction(
+        async (tx) => {
+          const user = await tx.user.findFirst({
+            where: { id: userId, status: "use" },
+            select: { id: true },
+          });
+          if (!user) return { error: "user_not_found", status: 404 };
 
-    }catch(e){
+          const current = await tx.transactionMachine.findUnique({
+            where: { id: transactionMachineId },
+            select: { id: true, closedState: true },
+          });
+          if (!current) return { error: "board_not_found", status: 404 };
+          if (current.closedState === "closed")
+            return { error: "board_already_closed", status: 409 };
+
+          const transactionMachine = await tx.transactionMachine.update({
+            where: { id: transactionMachineId },
+            data: { closedState: "closed" },
+          });
+          const deleteTransactionMachine = await tx.deleteTransactionMachine.create({
+            data: { transactionMachineId, userId },
+          });
+          return { transactionMachine, deleteTransactionMachine };
+        },
+        { isolationLevel: "Serializable", timeout: 45000 }
+      );
+
+      if (result.error)
+        return res.status(result.status).send({ message: result.error });
+      return res.send({ message: "delete_board_success", data: result });
+    } catch (e) {
+      if (e.code === "P2034")
+        return res.status(503).send({ message: "board_delete_retry" });
       return res.status(500).send({ error: e.message });
     }
-  }
-
-
+  },
 };
