@@ -596,6 +596,10 @@ listDieConfirm: async (req, res) => {
 
 updateDieConfirm: async (req,res) => {
   try{
+    const {dieId, dieState, userId} = req.body;
+
+    
+
 
   }catch(e){
     return res.status(500).send({ error: e.message });

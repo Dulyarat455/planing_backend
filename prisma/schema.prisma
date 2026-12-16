@@ -162,7 +162,7 @@ model DeleteTransactionMachine{
 }
 
 
-//not migrate
+
 
 model DieConfirm {
   id Int @id() @default(autoincrement())
