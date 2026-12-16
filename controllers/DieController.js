@@ -594,14 +594,35 @@ listDieConfirm: async (req, res) => {
 
 
 
-updateDieConfirm: async (req,res) => {
-  try{
-    const {dieId, dieState, userId} = req.body;
+updateDieConfirm: async (req, res) => {
+  try {
+    const { dieId, dieState, userId } = req.body ?? {};
+    const id = Number(dieId);
+    const operatorId = Number(userId);
 
-    
+    if (!Number.isInteger(id) || id <= 0 ||
+        !Number.isInteger(operatorId) || operatorId <= 0 ||
+        typeof dieState !== "string" || !dieState.trim()) {
+      return res.status(400).send({ message: "invalid_die_confirm_fields" });
+    }
 
+    const result = await prisma.$transaction(async tx => {
+      const die = await tx.die.findFirst({ where: { id, status: "use" } });
+      if (!die) return null;
 
-  }catch(e){
+      const confirmation = await tx.dieConfirm.create({
+        data: { dieId: id, userId: operatorId, stateLoc: dieState },
+      });
+      const updatedDie = await tx.die.update({
+        where: { id },
+        data: { state: dieState },
+      });
+      return { confirmation, die: updatedDie };
+    });
+
+    if (!result) return res.status(404).send({ message: "die_not_found" });
+    return res.send({ message: "update_die_confirm_success", data: result });
+  } catch (e) {
     return res.status(500).send({ error: e.message });
   }
 }
