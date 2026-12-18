@@ -582,14 +582,109 @@ module.exports = {
 //  part Confirm Die
 
 listDieConfirm: async (req, res) => {
-  try{
-    
+  try {
+    const chunkSize = 500;
+    const results = [];
+    let lastDieId = 0;
 
+    while (true) {
+      const dies = await prisma.die.findMany({
+        where: { status: "use", id: { gt: lastDieId } },
+        orderBy: { id: "asc" },
+        take: chunkSize,
+        select: { id: true, name: true, state: true },
+      });
+      if (!dies.length) break;
+      lastDieId = dies[dies.length - 1].id;
+      const dieIds = dies.map(die => die.id);
 
-  }catch(e){
+      const activeTransaction = {
+        status: "use",
+        OR: [{ closedState: null }, { closedState: { not: "closed" } }],
+      };
+      const usageByDieId = new Map();
+      for (const [field, piority] of [
+        ["dieId", "stamping"],
+        ["standByTwoDieId", "standby"],
+        ["standByThreeDieId", "standby"],
+        ["standByFourDieId", "standby"],
+        ["standByFiveDieId", "standby"],
+      ]) {
+        let lastTransactionId = 0;
+        while (true) {
+          const remainingIds = dieIds.filter(id => !usageByDieId.has(id));
+          if (!remainingIds.length) break;
+          const rows = await prisma.transactionMachine.findMany({
+            where: { ...activeTransaction, id: { gt: lastTransactionId }, [field]: { in: remainingIds } },
+            orderBy: { id: "asc" },
+            take: chunkSize,
+            select: { id: true, [field]: true, groupId: true, machineId: true },
+          });
+          if (!rows.length) break;
+          lastTransactionId = rows[rows.length - 1].id;
+          for (const row of rows) {
+            const dieId = row[field];
+            if (dieId != null && !usageByDieId.has(dieId)) {
+              usageByDieId.set(dieId, { groupId: row.groupId, machineId: row.machineId, piority });
+            }
+          }
+          if (rows.length < chunkSize) break;
+        }
+      }
+
+      const machineIds = [...new Set([...usageByDieId.values()].map(usage => usage.machineId))];
+      const machines = machineIds.length ? await prisma.machine.findMany({
+        where: { id: { in: machineIds } },
+        select: { id: true, name: true },
+      }) : [];
+      const machineNames = new Map(machines.map(machine => [machine.id, machine.name]));
+
+      const mappingByDieId = new Map();
+      let lastMappingId = 0;
+      while (true) {
+        const mappings = await prisma.mapDieMachineGroup.findMany({
+          where: { status: "use", dieId: { in: dieIds }, id: { gt: lastMappingId } },
+          orderBy: { id: "asc" },
+          take: chunkSize,
+          select: { id: true, dieId: true, groupId: true },
+        });
+        if (!mappings.length) break;
+        lastMappingId = mappings[mappings.length - 1].id;
+        for (const mapping of mappings) {
+          const current = mappingByDieId.get(mapping.dieId);
+          const activeGroupId = usageByDieId.get(mapping.dieId)?.groupId;
+          if (!current || (mapping.groupId === activeGroupId && current.groupId !== activeGroupId)) {
+            mappingByDieId.set(mapping.dieId, mapping);
+          }
+        }
+        if (mappings.length < chunkSize) break;
+      }
+      const groupIds = [...new Set([...mappingByDieId.values()].map(mapping => mapping.groupId))];
+      const groups = groupIds.length ? await prisma.group.findMany({
+        where: { id: { in: groupIds } },
+        select: { id: true, name: true },
+      }) : [];
+      const groupNames = new Map(groups.map(group => [group.id, group.name]));
+
+      for (const die of dies) {
+        const usage = usageByDieId.get(die.id);
+        const mapping = mappingByDieId.get(die.id);
+        results.push({
+          dieId: die.id,
+          dieName: die.name,
+          dieState: die.state,
+          groupId: mapping?.groupId ?? null,
+          groupName: groupNames.get(mapping?.groupId) ?? "",
+          machine: machineNames.get(usage?.machineId) ?? "",
+          piority: usage?.piority ?? "",
+        });
+      }
+      if (dies.length < chunkSize) break;
+    }
+    return res.send({ results });
+  } catch (e) {
     return res.status(500).send({ error: e.message });
   }
-
 },
 
 
